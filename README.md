@@ -1,4 +1,4 @@
-# Folbum v0.2.1
+# Folbum v2.0.0
 
 Folbum creates albums from folders that ZimaOS Photos has indexed. Each album refers to the original photos and videos, which stay in their existing folders.
 
@@ -6,23 +6,22 @@ Folbum creates albums from folders that ZimaOS Photos has indexed. Each album re
 
 **Installing v0.2.0?** Import the [corrected v0.2.0 Compose file](https://raw.githubusercontent.com/theashutoshn/Folbum/71282251966c6637a2e50f5ee5ec9de713d595f0/Apps/Folbum/docker-compose.yml) directly into ZimaOS. It uses the published v0.2.0 image and includes the data-folder permissions fix and dashboard icon URL. The original v0.2.0 source ZIP predates these installer fixes.
 
-For v0.2.1, use the following steps once its release image is published.
+For a fresh v2.0.0 installation, use the steps below. For an upgrade, keep the existing data mount on both services. If you are switching from a named volume to a host directory, follow the [storage migration guide](MIGRATION.md) first. See the [v2.0.0 release notes](releases/v2.0.0.md) for the changes.
 
 1. Pull the release image on your NAS. If you already pulled this tag, continue to step 2.
 
    ```sh
-   docker pull ghcr.io/theashutoshn/folbum:v0.2.1
+   docker pull ghcr.io/theashutoshn/folbum:v2.0.0
    ```
 
 2. In ZimaOS, choose **Install a customized app → Import → Docker Compose**. Copy the [Folbum install manifest](Apps/Folbum/docker-compose.yml) below, paste it into the Docker Compose tab, and click **Submit**.
-   > [!NOTE]
-    > Due to ZimaOs importer intervention, the mount type changes to bind from volume but since the bind type requires source to be any specific file or folder path on the host machine, the source now stays /app/data which docker interprets as a host filesystem. For the installation we will use mount type bind and source as absolute path.
+   The installer binds the NAS directory `/DATA/AppData/folbum/` to `/app/data` in both containers.
 
    ```yaml
    name: folbum
    services:
      folbum:
-       image: ghcr.io/theashutoshn/folbum:v0.2.1
+       image: ghcr.io/theashutoshn/folbum:v2.0.0
        depends_on:
          folbum-data-init:
            condition: service_completed_successfully
@@ -56,7 +55,7 @@ For v0.2.1, use the following steps once its release image is published.
          timeout: 6s
          retries: 3
      folbum-data-init:
-       image: ghcr.io/theashutoshn/folbum:v0.2.1
+       image: ghcr.io/theashutoshn/folbum:v2.0.0
        user: "0:0"
        restart: "no"
        network_mode: none
@@ -86,15 +85,13 @@ For v0.2.1, use the following steps once its release image is published.
                if any(data.iterdir()):
                    raise SystemExit("Existing root-owned Folbum data: verify ownership of the /app/data mount.")
                os.chown(data, user.pw_uid, user.pw_gid)
-   volumes:
-     app-data:
    x-casaos:
      id: com.theashutoshn.folbum
      main: folbum
      index: /
      port_map: "8765"
      scheme: http
-     icon: https://raw.githubusercontent.com/theashutoshn/Folbum/v0.2.0/Apps/Folbum/icon.png
+     icon: https://raw.githubusercontent.com/theashutoshn/Folbum/v2.0.0/Apps/Folbum/icon.png
      title:
        en_US: Folbum
      tagline:
@@ -107,11 +104,11 @@ For v0.2.1, use the following steps once its release image is published.
      architectures:
        - amd64
        - arm64
-     version: "0.2.1"
+     version: "2.0.0"
      repo: https://github.com/theashutoshn/Folbum
    ```
 
-3. Keep the `app-data` volume mounted at `/app/data`. The default host port is `8765`. If another app uses it, choose a free host port and keep the container port at `8765`. Click **Install**.
+3. Confirm both services point to your chosen Folbum data directory. The default host port is `8765`. If another app uses it, choose a free host port and keep the container port at `8765`. Click **Install**.
 4. Open `http://NAS_IP:8765` on your trusted LAN, replacing `NAS_IP` with your NAS address and using the host port you selected. Create your Folbum username and a password of at least 12 characters, then sign in. The first person to open a fresh installation can create its account.
 
 The installer runs `folbum-data-init` once to give Folbum access to a fresh, root-owned data folder. An exited initializer with status 0 is normal. The Folbum web service runs as the `zima` user. Both services must use the same data mount if you customize the storage path.
@@ -119,7 +116,7 @@ The installer runs `folbum-data-init` once to give Folbum access to a fresh, roo
 ## Connect Photos and run your first sync
 
 1. In **Connection**, click **+** and enter the address of your ZimaOS NAS and your ZimaOS login. Use a NAS address reachable from the container. Choose **Keep NAS connected** to retain the connection across restarts.
-2. In **Sync**, choose a Photos source. Review the preview to see which albums Folbum will create or update, then run sync.
+2. In **Sync**, choose a Photos source. Keep **Sync all folders** enabled to include future folders automatically, or choose individual folders in the tree. In the preview, use the rename control to set an album name before creation or rename an existing mapped album. Review the changes and run sync.
 3. Open ZimaOS Photos to view the albums. To keep them up to date, choose an automatic sync interval in Folbum. The first scheduled sync starts after that interval.
 
 Each folder containing indexed media gets an album named after the folder. When two folders share a name, Folbum uses their relative paths to distinguish them. Repeated syncs add missing items and preserve existing album members.
@@ -140,7 +137,11 @@ Each folder containing indexed media gets an album named after the folder. When 
 
 ## Data and updates
 
-Folbum stores your account, settings, sync history, and saved connection tokens in the Docker volume mounted at `/app/data`. Keep the volume and its backups private. When updating Folbum, reuse this volume so your account and settings carry over.
+Release changes move by pull request from the feature branch to the version branch (for example, `v2.0.0`), then to `development`, and finally to `main`. When the versioned installer reaches `main`, GitHub Actions reads its version, publishes the image, tags the main commit, and publishes the release notes and update feed.
+
+Folbum stores your account, settings, sync history, and saved connection tokens in the storage mounted at `/app/data`. Keep the data and its backups private. When updating Folbum, reuse this mount so your account and settings carry over.
+
+The dashboard displays the installed version from the signed-in `/api/version` endpoint. When you open the dashboard, your browser checks the public release feed and caches a successful check for 24 hours. A newer stable release shows a dismissible banner with release notes. Only the browser needs internet access for this check. To upgrade, update both service image tags and redeploy with the same data mount.
 
 Ordinary sync reads the Photos index and requires no gallery mount. For the optional **Dashboard** disk comparison, mount the matching NAS gallery folder read-only at `/media-source`, set `DISK_GALLERY_ROOT` to `/media-source`, and set `DISK_SOURCE_PATH` to the exact source path shown in **Sync**. See the [disk comparison configuration](compose.disk.yaml).
 

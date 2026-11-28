@@ -18,3 +18,5 @@ __pycache__/
 /docs/
 UNINSTALL.md
 /scripts/reset-folbum.sh
+development-docs
+/folbum-*.tar

@@ -92,6 +92,9 @@ class LoginFlowTests(unittest.TestCase):
         self.assertEqual(response.status, 401)
         self.assertIsNone(response.getheader('WWW-Authenticate'))
 
+        response, _ = self.request('GET', '/api/version')
+        self.assertEqual(response.status, 401)
+
         response, _ = self.request('POST', '/api/login', {'username': 'admin', 'password': 'wrong'})
         self.assertEqual(response.status, 401)
         self.assertIsNone(response.getheader('Set-Cookie'))
@@ -109,6 +112,10 @@ class LoginFlowTests(unittest.TestCase):
         response, content = self.request('GET', '/app', cookie=session)
         self.assertEqual(response.status, 200)
         self.assertIn(b'Folbum', content)
+
+        response, content = self.request('GET', '/api/version', cookie=session)
+        self.assertEqual(response.status, 200)
+        self.assertEqual(json.loads(content), {'version': os.environ.get('FOLBUM_VERSION', 'dev')})
 
         response, content = self.request('GET', '/api/status', cookie=session)
         self.assertEqual(response.status, 200)
@@ -163,9 +170,10 @@ class LoginFlowTests(unittest.TestCase):
         response, _ = self.request('POST', '/api/setup', {
             'username': 'owner', 'password': 'short'})
         self.assertEqual(response.status, 400)
-        response, _ = self.request('POST', '/api/setup', {
+        response, content = self.request('POST', '/api/setup', {
             'username': 'owner', 'password': 'a-new-strong-password'})
         self.assertEqual(response.status, 200)
+        self.assertEqual(json.loads(content), {'ok': True})
         saved = self.account_path.read_text()
         self.assertNotIn('a-new-strong-password', saved)
         self.assertIn('pbkdf2_sha256', saved)
