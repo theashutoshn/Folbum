@@ -69,7 +69,9 @@ class LoginFlowTests(unittest.TestCase):
         return response, content
 
     def test_login_redirect_and_logout_without_basic_auth_challenge(self):
-        response, content = self.request('GET', '/login')
+        with patch.object(server, 'FOLBUM_VERSION', 'v2.0.0'):
+            response, content = self.request('GET', '/login')
+        self.assertIn(b'<span>Folbum v2.0.0</span>', content)
         self.assertEqual(response.status, 200)
         self.assertIn(b'<form id="loginForm"', content)
         self.assertIn(b'/folbum-logo.png', content)
