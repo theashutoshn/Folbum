@@ -8,5 +8,7 @@ COPY app ./app
 COPY static ./static
 RUN apk add --no-cache tzdata && mkdir -p /app/data && addgroup -S zima && adduser -S zima -G zima && chown -R zima:zima /app/data
 USER zima
+ARG FOLBUM_VERSION=dev
+ENV FOLBUM_VERSION=${FOLBUM_VERSION}
 EXPOSE 8765
 CMD ["python", "-m", "app.server"]

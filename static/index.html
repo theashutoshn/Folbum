@@ -23,7 +23,7 @@
         <a class="menu-link" href="#account-settings"><span class="menu-icon menu-settings" aria-hidden="true"></span>Settings</a>
       </nav>
       <div class="sidebar-footer"><span id="nasStatusDot" class="status-dot" aria-hidden="true"></span>
-        <div class="footer-copy"><span id="connectionStatus" class="connection-status">Loading</span><small>Folbum v0.2.1</small></div>
+        <div class="footer-copy"><span id="connectionStatus" class="connection-status">Loading</span><small id="installedVersion">Folbum</small></div>
       </div>
     </aside>
 
@@ -31,6 +31,11 @@
       <header class="content-header"><span id="viewTitle">Dashboard</span></header>
 
       <section id="dashboard" class="view" aria-labelledby="page-title">
+        <aside id="releaseBanner" class="release-banner" aria-label="Folbum update" hidden>
+          <span id="releaseMessage" role="status"></span>
+          <a id="releaseNotes" target="_blank" rel="noopener noreferrer">View release notes</a>
+          <button id="dismissRelease" class="text-button" type="button">Dismiss</button>
+        </aside>
         <div class="dashboard-toolbar">
           <span id="dashboardRefreshStatus" class="refresh-status" role="status" aria-live="polite"></span>
           <button id="refreshDashboard" class="refresh-dashboard" type="button" aria-label="Refresh dashboard"
@@ -74,6 +79,24 @@
                 value="">
               <div id="sourceList" class="source-list" role="radiogroup" aria-label="Photos source"></div>
             </div>
+            <fieldset id="folderSettings" hidden>
+              <legend>Folders to sync</legend>
+              <label><input id="allFolders" type="checkbox"> Sync all folders, including new folders</label>
+              <div id="folderChoices"></div>
+            </fieldset>
+          </div>
+        </section>
+        <section class="card preview" aria-labelledby="preview-title">
+          <div class="section-title">
+            <div>
+              <h2 id="preview-title">Albums</h2>
+              <p id="previewIntro">Select a source to see its albums.</p>
+            </div><button id="refresh" class="text-button" type="button">Reload preview</button>
+          </div>
+          <div id="changeRows" class="rows album-list"></div>
+
+        </section>
+        <section class="card" aria-label="Sync schedule">
             <div class="schedule-controls">
               <label class="interval-field">Run automatically<select id="interval" class="interval-select">
                   <option value="0">Off — manual only</option>
@@ -90,17 +113,6 @@
               <button id="sync" class="primary sync-button" type="button" disabled hidden><span id="syncLabel">Sync
                   now</span></button>
             </div>
-          </div>
-        </section>
-        <section class="card preview" aria-labelledby="preview-title">
-          <div class="section-title">
-            <div>
-              <h2 id="preview-title">Albums</h2>
-              <p id="previewIntro">Select a source to see its albums.</p>
-            </div><button id="refresh" class="text-button" type="button">Reload preview</button>
-          </div>
-          <div id="changeRows" class="rows album-list"></div>
-
         </section>
       </section>
 
@@ -188,7 +200,9 @@
     </form>
   </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
+  <footer class="developer-credit">Developed by <a href="https://x.com/theashutoshn" target="_blank" rel="noopener noreferrer">theashutoshn</a></footer>
   <script src="/app.js?v=0.0.9"></script>
+  <script src="/updates.js"></script>
 </body>
 
 </html>

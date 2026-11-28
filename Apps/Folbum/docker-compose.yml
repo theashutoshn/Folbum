@@ -1,7 +1,7 @@
 name: folbum
 services:
   folbum:
-    image: ghcr.io/theashutoshn/folbum:v0.2.1
+    image: ghcr.io/theashutoshn/folbum:v2.0.0
     depends_on:
       folbum-data-init:
         condition: service_completed_successfully
@@ -13,8 +13,8 @@ services:
     environment:
       DATA_DIR: /app/data
     volumes:
-      - type: volume
-        source: app-data
+      - type: bind
+        source: /DATA/AppData/folbum/
         target: /app/data
       - type: bind
         source: /etc/localtime
@@ -35,7 +35,7 @@ services:
       timeout: 6s
       retries: 3
   folbum-data-init:
-    image: ghcr.io/theashutoshn/folbum:v0.2.1
+    image: ghcr.io/theashutoshn/folbum:v2.0.0
     user: "0:0"
     restart: "no"
     network_mode: none
@@ -47,8 +47,8 @@ services:
     cap_add:
       - CHOWN
     volumes:
-      - type: volume
-        source: app-data
+      - type: bind
+        source: /DATA/AppData/folbum/
         target: /app/data
     command:
       - python
@@ -65,15 +65,13 @@ services:
             if any(data.iterdir()):
                 raise SystemExit("Existing root-owned Folbum data: verify ownership of the /app/data mount.")
             os.chown(data, user.pw_uid, user.pw_gid)
-volumes:
-  app-data:
 x-casaos:
   id: com.theashutoshn.folbum
   main: folbum
   index: /
   port_map: "8765"
   scheme: http
-  icon: https://raw.githubusercontent.com/theashutoshn/Folbum/v0.2.0/Apps/Folbum/icon.png
+  icon: https://raw.githubusercontent.com/theashutoshn/Folbum/v2.0.0/Apps/Folbum/icon.png
   title:
     en_US: Folbum
   tagline:
@@ -86,5 +84,5 @@ x-casaos:
   architectures:
     - amd64
     - arm64
-  version: "0.2.1"
+  version: "2.0.0"
   repo: https://github.com/theashutoshn/Folbum
