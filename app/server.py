@@ -14,6 +14,7 @@ from .engine import IntegrationError, PhotosClient, TOKEN_REFRESH_LOCK, plan, va
 from .reconcile import compare_paths, filesystem_files, indexed_files
 
 BASE=pathlib.Path(__file__).resolve().parent.parent
+FOLBUM_VERSION=os.environ.get('FOLBUM_VERSION','dev')
 DATA=pathlib.Path(os.environ.get('DATA_DIR','/app/data'))
 DATA.mkdir(parents=True,exist_ok=True)
 CONFIG=DATA/'config.json'
@@ -503,8 +504,11 @@ class Handler(BaseHTTPRequestHandler):
                     return self._redirect('/app') if self._authorized() else self._static('login.html','text/html; charset=utf-8')
                 if not self._authorized():
                     return self._redirect('/login') if self.path=='/app' else self._send(401,{'error':'Please sign in'})
+                if self.path=='/api/version':
+                    return self._send(200,{'version':FOLBUM_VERSION})
                 if self.path=='/app':return self._static('index.html','text/html; charset=utf-8')
                 if urlsplit(self.path).path=='/app.js':return self._static('app.js','application/javascript; charset=utf-8')
+                if self.path=='/updates.js':return self._static('updates.js','application/javascript; charset=utf-8')
                 if self.path=='/api/status':
                     info=connection_info()
                     return self._send(200,{'connected':info['connected'],'url':info['url'],
@@ -572,7 +576,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(500,{'error':'Unexpected server error; see container logs'})
     def _static(self,filename,mimetype):
         data=(BASE/'static'/filename).read_bytes()
-        self.send_response(200);self.send_header('Content-Type',mimetype);self.send_header('Content-Length',str(len(data)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('Content-Security-Policy',"default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; font-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'");self.end_headers();self.wfile.write(data)
+        connections = "'self'"
+        if filename == 'index.html':
+            connections += ' https://raw.githubusercontent.com/theashutoshn/Folbum/release-feed/latest.json'
+        self.send_response(200);self.send_header('Content-Type',mimetype);self.send_header('Content-Length',str(len(data)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('Content-Security-Policy',f"default-src 'self'; style-src 'self'; script-src 'self'; connect-src {connections}; font-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'");self.end_headers();self.wfile.write(data)
     def do_GET(self):self._dispatch()
     def do_POST(self):self._dispatch()
     def log_message(self,format,*args):

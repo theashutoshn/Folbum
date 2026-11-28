@@ -42,5 +42,19 @@ jobs:
         with:
           context: .
           platforms: linux/amd64,linux/arm64
+          build-args: FOLBUM_VERSION=${{ github.ref_name }}
           push: true
           tags: ghcr.io/theashutoshn/folbum:${{ github.ref_name }}
+
+  release-feed:
+    needs: publish
+    if: ${{ !contains(github.ref_name, '-') && !contains(github.ref_name, '+') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish stable release notes and latest.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/publish-release-feed.sh
