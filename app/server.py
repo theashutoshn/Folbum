@@ -109,7 +109,8 @@ def change_password(payload):
         if not isinstance(current,str) or not verify_password(current,account.get('password_hash')):
             raise ValueError('Current password is incorrect')
         if hmac.compare_digest(current,new):raise ValueError('Choose a different password')
-        write_json(ACCOUNT,{'username':account['username'],'password_hash':password_hash(new)})
+        account['password_hash']=password_hash(new)
+        write_json(ACCOUNT,account)
         write_json(SESSIONS,{})
     return {'ok':True}
 
@@ -433,16 +434,22 @@ def update_config(payload):
 def _update_config(payload):
     old=config()
     root=payload.get('root',old['root'])
+    selected=payload.get('selected_folders',old.get('selected_folders') if isinstance(root,str)
+                         and root.rstrip('/')==old['root'] else None)
+    new=validate_sync_config(root,payload.get('interval_minutes',old['interval_minutes']),selected)
+    if new['root']:
+        paths={source['path'].rstrip('/') for source in get_client().sources() if source['available']}
+        if new['root'] not in paths:raise ValueError('Choose an available Photos source')
+    write_json(CONFIG,new)
+    return new
+
+
+def validate_sync_config(root,iv,selected):
     if not isinstance(root,str) or (root and (not root.startswith('/') or '..' in root.split('/') or '\\' in root)):
         raise ValueError('Invalid gallery path; use the API-visible /media/... prefix')
-    if root:
-        paths={source['path'].rstrip('/') for source in get_client().sources() if source['available']}
-        if root.rstrip('/') not in paths:raise ValueError('Choose an available Photos source')
-    iv=payload.get('interval_minutes',old['interval_minutes'])
     if type(iv) is not int or iv not in (0,5,10,15,30,60,120,360,1440):
         raise ValueError('Choose a supported interval')
     new={'root':root.rstrip('/'),'interval_minutes':iv}
-    selected=payload.get('selected_folders',old.get('selected_folders') if new['root']==old['root'] else None)
     if selected is not None:
         if not isinstance(selected,list) or any(
             not isinstance(folder,str) or (folder!='.' and any(part in ('','.','..') for part in folder.split('/')))
@@ -450,7 +457,6 @@ def _update_config(payload):
         ):
             raise ValueError('Choose valid source folders')
         new['selected_folders']=sorted(set(selected))
-    write_json(CONFIG,new)
     return new
 
 class Handler(BaseHTTPRequestHandler):

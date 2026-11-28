@@ -1681,6 +1681,10 @@ select:focus {
   font-size: 12px;
 }
 
+.tree-row[aria-expanded="true"] .tree-count {
+  display: none;
+}
+
 .tree-chevron {
   width: 20px;
   flex: none;
@@ -1719,4 +1723,63 @@ select:focus {
   height: 18px;
   background: currentColor;
   mask: url('/edit-text.png') center / contain no-repeat;
+}
+
+.album-name-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px;
+  width: clamp(130px, 26vw, 220px);
+  justify-self: end;
+}
+
+.album-name-editor input {
+  min-width: 0;
+  height: 32px;
+  margin: 0;
+}
+
+.album-name-editor button {
+  width: 28px;
+  height: 32px;
+  font-size: 17px;
+}
+
+@media (max-width: 520px) {
+  .album-name-editor {
+    grid-column: 1 / -1;
+    width: min(100%, 220px);
+  }
+}
+
+.developer-credit {
+  position: fixed;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(15px, env(safe-area-inset-bottom));
+  color: #abb5af;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.developer-credit a {
+  color: inherit;
+  text-underline-offset: 2px;
+}
+
+.developer-credit a:hover,
+.developer-credit a:focus-visible {
+  color: #fff;
+}
+
+@media (max-width: 700px) {
+  .shell {
+    height: calc(100dvh - 52px - env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 460px) {
+  .shell {
+    height: calc(100dvh - 28px - env(safe-area-inset-bottom));
+  }
 }

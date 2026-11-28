@@ -54,23 +54,74 @@ function row(item) {
   rename.type = 'button';
   rename.title = 'Rename ' + item.album;
   rename.setAttribute('aria-label', rename.title);
+  rename.dataset.folder = item.folder;
   const root = preview.configuration.root;
-  rename.addEventListener('click', async () => {
+  rename.addEventListener('click', () => {
     if (loading || syncing || savingSettings) return;
-    const name = window.prompt('New album name', item.album)?.trim();
-    if (!name || name === item.album) return;
-    savingSettings = true;
-    renderSchedule();
-    rename.disabled = true;
-    try {
-      const result = await api('albums/rename', {method: 'POST', body: JSON.stringify({
-        root, folder: item.folder, album_id: item.album_id, name
-      })});
-      notice(result.planned ? 'Album name saved for sync' : 'Album renamed');
-      await load();
-    } catch (error) {
-      notice(error.message);
-    } finally { savingSettings = false; rename.disabled = false; renderSchedule(); }
+    const editor = element('form', 'album-name-editor');
+    const input = element('input');
+    input.type = 'text';
+    input.value = item.album;
+    input.required = true;
+    input.setAttribute('aria-label', 'Album name');
+    const save = element('button', 'text-button', '✓');
+    save.type = 'submit';
+    save.title = 'Save album name';
+    save.setAttribute('aria-label', save.title);
+    const cancel = element('button', 'text-button', '×');
+    cancel.type = 'button';
+    cancel.title = 'Cancel rename';
+    cancel.setAttribute('aria-label', cancel.title);
+    const close = () => {
+      editor.replaceWith(rename);
+      rename.focus();
+    };
+    cancel.addEventListener('click', close);
+    editor.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !cancel.disabled) {
+        event.preventDefault();
+        close();
+      }
+    });
+    editor.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (loading || syncing || savingSettings) return;
+      const name = input.value.trim();
+      if (!name) {
+        notice('Enter an album name');
+        input.focus();
+        return;
+      }
+      if (name === item.album) {
+        close();
+        return;
+      }
+      savingSettings = true;
+      input.disabled = save.disabled = cancel.disabled = true;
+      renderSchedule();
+      try {
+        const result = await api('albums/rename', {method: 'POST', body: JSON.stringify({
+          root, folder: item.folder, album_id: item.album_id, name
+        })});
+        close();
+        notice(result.planned ? 'Album name saved for sync' : 'Album renamed');
+        await load();
+        const updated = [...$('changeRows').querySelectorAll('.album-rename')]
+          .find(button => button.dataset.folder === item.folder);
+        updated?.focus();
+      } catch (error) {
+        notice(error.message);
+      } finally {
+        savingSettings = false;
+        input.disabled = save.disabled = cancel.disabled = false;
+        if (editor.isConnected) input.focus();
+        renderSchedule();
+      }
+    });
+    editor.append(input, save, cancel);
+    rename.replaceWith(editor);
+    input.focus();
+    input.select();
   });
   line.append(rename);
   return line;
@@ -168,7 +219,7 @@ async function checkConnectionHealth() {
   renderConnection();
 }
 
-const collapsedFolders = new Set();
+const folderExpansion = new Map();
 
 function folderIcon(isSource) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -203,7 +254,6 @@ function renderFolderTree(folders) {
       node.count += count ?? 0;
     }
     node.folder = folder;
-    node.directCount = count;
   }
 
   function appendFolder(parent, node, path, directOnly = false) {
@@ -214,12 +264,11 @@ function renderFolderTree(folders) {
     if (branch && !directOnly) {
       row.type = 'button';
       const key = JSON.stringify([source, path]);
-      group.hidden = collapsedFolders.has(key);
+      group.hidden = !(folderExpansion.get(key) ?? (node === root));
       row.setAttribute('aria-expanded', String(!group.hidden));
       row.addEventListener('click', () => {
         group.hidden = !group.hidden;
-        if (group.hidden) collapsedFolders.add(key);
-        else collapsedFolders.delete(key);
+        folderExpansion.set(key, !group.hidden);
         row.setAttribute('aria-expanded', String(!group.hidden));
       });
       row.append(element('span', 'tree-chevron'));
@@ -236,8 +285,10 @@ function renderFolderTree(folders) {
       row.append(input);
     }
     row.append(folderIcon(node === root && !directOnly), element('span', 'tree-name', name));
-    const count = directOnly ? node.directCount : node.count;
-    if (preview.folder_counts) row.append(element('span', 'tree-count', count.toLocaleString()));
+    if (preview.folder_counts) {
+      const count = directOnly ? preview.folder_counts[node.folder] : node.count;
+      row.append(element('span', 'tree-count', count.toLocaleString()));
+    }
     parent.append(row);
     if (branch && !directOnly) {
       parent.append(group);

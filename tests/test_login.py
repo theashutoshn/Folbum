@@ -163,9 +163,10 @@ class LoginFlowTests(unittest.TestCase):
         response, _ = self.request('POST', '/api/setup', {
             'username': 'owner', 'password': 'short'})
         self.assertEqual(response.status, 400)
-        response, _ = self.request('POST', '/api/setup', {
+        response, content = self.request('POST', '/api/setup', {
             'username': 'owner', 'password': 'a-new-strong-password'})
         self.assertEqual(response.status, 200)
+        self.assertEqual(json.loads(content), {'ok': True})
         saved = self.account_path.read_text()
         self.assertNotIn('a-new-strong-password', saved)
         self.assertIn('pbkdf2_sha256', saved)
