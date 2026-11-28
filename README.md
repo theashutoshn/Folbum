@@ -137,6 +137,8 @@ Each folder containing indexed media gets an album named after the folder. When 
 
 ## Data and updates
 
+Release changes move by pull request from the feature branch to the version branch (for example, `v2.0.0`), then to `development`, and finally to `main`. When the versioned installer reaches `main`, GitHub Actions reads its version, publishes the image, tags the main commit, and publishes the release notes and update feed.
+
 Folbum stores your account, settings, sync history, and saved connection tokens in the storage mounted at `/app/data`. Keep the data and its backups private. When updating Folbum, reuse this mount so your account and settings carry over.
 
 The dashboard displays the installed version from the signed-in `/api/version` endpoint. When you open the dashboard, your browser checks the public release feed and caches a successful check for 24 hours. A newer stable release shows a dismissible banner with release notes. Only the browser needs internet access for this check. To upgrade, update both service image tags and redeploy with the same data mount.

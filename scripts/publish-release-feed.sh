@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-tag=$GITHUB_REF_NAME
+tag=$RELEASE_TAG
 number='(0|[1-9][0-9]*)'
 [[ $tag =~ ^v${number}\.${number}\.${number}$ ]] || exit 0
 
