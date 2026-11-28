@@ -7,6 +7,7 @@ import secrets
 import threading
 import time
 from datetime import datetime, timezone
+from html import escape
 from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlsplit
@@ -576,6 +577,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(500,{'error':'Unexpected server error; see container logs'})
     def _static(self,filename,mimetype):
         data=(BASE/'static'/filename).read_bytes()
+        if filename == 'login.html':
+            data = data.replace(b'{{FOLBUM_VERSION}}', escape(FOLBUM_VERSION).encode())
         connections = "'self'"
         if filename == 'index.html':
             connections += ' https://raw.githubusercontent.com/theashutoshn/Folbum/release-feed/latest.json'
